@@ -1,5 +1,7 @@
 # PBIRS Audit Dashboard
 
+![CI](https://github.com/mattrogers587-source/pbirs-audit-dashboard/actions/workflows/ci.yml/badge.svg)
+
 A self-hosted usage & refresh dashboard for **Power BI Report Server (PBIRS)**. Point it at your
 ReportServer catalog database and get instant visibility into report adoption, per-user activity,
 and dataset refresh health — no changes to your report server required.
@@ -45,6 +47,7 @@ Built with React 18 + Vite + TypeScript on the front end and ASP.NET Core 8 on t
 | Back end | ASP.NET Core 8 (minimal hosting, MVC controllers) |
 | Data access | Raw ADO.NET via `Microsoft.Data.SqlClient` — the only NuGet dependency |
 | Database | Your existing PBIRS `ReportServer` catalog database (read-only) |
+| Testing | xUnit (server), Vitest (client), GitHub Actions CI on every push/PR |
 
 ## Architecture
 
@@ -188,6 +191,25 @@ badge shows the connected host and every page loads live data.
 - **Test succeeds but charts look sparse** → `ExecutionLog3` only retains `ExecutionLogDaysKept`
   days of history (60 by default — see the retention note above), and "report opens" counts
   interactive Power BI (.pbix) report views specifically.
+
+## Testing
+
+Both sides ship with unit tests, and CI (GitHub Actions) runs the full build plus both suites on
+every push and pull request:
+
+```bash
+# Server — xUnit: connection-string building/escaping, settings & branding
+# persistence, API validation, and the password-never-echoed guarantee
+dotnet test
+
+# Client — Vitest: the display/formatting helpers (dates, AD names, catalog paths)
+cd client
+npm test
+```
+
+The SQL layer itself (`PbiAuditService`/`DbHelper`) needs a live ReportServer database and is
+deliberately outside the unit suite — the Settings page's **Test Connection** covers that path
+against your real server.
 
 ## Production build
 

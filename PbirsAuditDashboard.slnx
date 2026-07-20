@@ -2,4 +2,7 @@
   <Folder Name="/server/">
     <Project Path="server/PbirsAudit.Server.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PbirsAudit.Server.Tests/PbirsAudit.Server.Tests.csproj" />
+  </Folder>
 </Solution>

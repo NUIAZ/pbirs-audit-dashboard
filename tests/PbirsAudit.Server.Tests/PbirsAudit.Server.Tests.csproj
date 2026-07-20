@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for the ASP.NET Core server (xUnit).
+
+    Scope: the pure, fast-to-test logic — connection-string building and
+    escaping, file-backed settings/branding persistence, controller validation,
+    and the "password is never echoed to the client" design guarantee. SQL
+    querying itself (PbiAuditService/DbHelper) needs a live ReportServer
+    database and is deliberately out of scope for unit tests.
+
+    Run with `dotnet test` from the repo root.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>PbirsAudit.Server.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The server is a web project; tests need the shared framework for
+         IWebHostEnvironment, IConfiguration, ActionResult types, etc. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\server\PbirsAudit.Server.csproj" />
+  </ItemGroup>
+
+</Project>
