@@ -1,0 +1,15 @@
+# Keep the Docker build context small and reproducible: dependencies and build
+# output are produced inside the image, never copied in from the host.
+.git/
+docs/
+node_modules/
+client/node_modules/
+client/dist/
+server/bin/
+server/obj/
+server/wwwroot/
+server/App_Data/
+.vs/
+*.user
+.env
+*.local

@@ -201,7 +201,81 @@ dotnet publish -c Release -o ./publish
 ```
 
 The published server serves both the API and the built client — run `PbirsAudit.Server` and browse
-to its URL. Host it under IIS, a systemd service, or a container as you prefer.
+to its URL. Host it under IIS, a systemd service, or a container — walkthroughs for the two most
+common options follow.
+
+## Installing under IIS (Windows)
+
+The typical home for this app in a PBIRS shop — often right on an existing utility/web server.
+
+**1. Install the .NET 8 Hosting Bundle** on the IIS server (search "ASP.NET Core 8 Hosting
+Bundle" on Microsoft's download site — it includes the ASP.NET Core Module that lets IIS host
+the app). Restart IIS afterwards so the module loads:
+
+```powershell
+net stop was /y
+net start w3svc
+```
+
+**2. Publish and copy the app:**
+
+```powershell
+# on your build machine, from the repo root (also builds the React client)
+cd server
+dotnet publish -c Release -o C:\inetpub\pbirs-audit
+```
+
+(Or publish locally and copy the output folder to the server.)
+
+**3. Create the site in IIS Manager:**
+
+- **Application Pools → Add Application Pool** — name it `PbirsAudit`, set
+  **.NET CLR version = No Managed Code** (ASP.NET Core runs out-of-process; IIS just proxies).
+- **Sites → Add Website** (or add an Application under an existing site) — physical path
+  `C:\inetpub\pbirs-audit`, pick your port/host name, select the `PbirsAudit` pool.
+
+**4. Let the app save its settings** — the Settings page (connection + logo) writes to
+`App_Data`, so the app pool identity needs write access there:
+
+```powershell
+mkdir C:\inetpub\pbirs-audit\App_Data
+icacls C:\inetpub\pbirs-audit\App_Data /grant "IIS AppPool\PbirsAudit:(OI)(CI)M"
+```
+
+**5. (Windows auth to SQL only)** If you plan to use *Windows (integrated)* authentication on the
+Settings page, the account that connects is the **app pool identity** — change it from
+`ApplicationPoolIdentity` to a domain account with read rights on the `ReportServer` database
+(Application Pools → Advanced Settings → Identity). SQL logins need no such change.
+
+**6. Protect the site.** The dashboard ships with no login of its own, so use IIS to gate it:
+enable **Windows Authentication** and disable **Anonymous Authentication** on the site
+(IIS Manager → Authentication) to restrict it to domain users, or scope access with firewall
+rules / a reverse proxy.
+
+Browse to the site, open **Settings**, and connect (see
+[Connecting your report server](#connecting-your-report-server)).
+
+## Running in Docker (optional)
+
+The repo ships a multi-stage `Dockerfile` (Node builds the client, the .NET SDK publishes the
+server, and only the slim ASP.NET runtime ships) plus a `docker-compose.yml`:
+
+```bash
+# either
+docker compose up -d
+# or manually
+docker build -t pbirs-audit-dashboard .
+docker run -d -p 8080:8080 -v pbirs-audit-data:/app/App_Data pbirs-audit-dashboard
+```
+
+Then browse to http://localhost:8080. Two container-specific notes:
+
+- **Persist `/app/App_Data`** (the volume above) — that's where the saved connection and any
+  uploaded logo live. Or skip the Settings page entirely and pass the connection via the
+  `ReportServerDatabase__Connection` environment variable (see the commented example in
+  `docker-compose.yml`).
+- **Use a SQL login.** Linux containers can't do Windows integrated authentication against
+  SQL Server — the read-only `pbirs_audit_reader` login from the setup guide is exactly right.
 
 ## Configuration
 

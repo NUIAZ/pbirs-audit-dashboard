@@ -44,8 +44,13 @@
     or simply delete server/wwwroot to trigger this target again.
     (For live client development use `npm run dev` instead — the Vite dev server
     on :5173 hot-reloads and proxies /api to this server on :5210.)
+
+    Both client-build targets honor -p:SkipClientBuild=true, for environments
+    that build the client separately and have no Node.js — the Dockerfile does
+    exactly that (its node stage builds the client, then the dotnet stage
+    publishes with the flag set and the pre-built wwwroot copied in).
   -->
-  <Target Name="BuildClientIfMissing" BeforeTargets="Build" Condition="!Exists('$(MSBuildProjectDirectory)\wwwroot\index.html')">
+  <Target Name="BuildClientIfMissing" BeforeTargets="Build" Condition="!Exists('$(MSBuildProjectDirectory)\wwwroot\index.html') AND '$(SkipClientBuild)' != 'true'">
     <Message Importance="high" Text="wwwroot is empty — building the React client (first run only, this can take a minute)..." />
     <!-- Install client dependencies only when node_modules is absent. -->
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" Condition="!Exists('$(SpaRoot)node_modules')" />
@@ -60,7 +65,7 @@
     build would otherwise be missed by the static-web-assets glob that was
     evaluated before they existed).
   -->
-  <Target Name="BuildClientOnPublish" BeforeTargets="ComputeFilesToPublish">
+  <Target Name="BuildClientOnPublish" BeforeTargets="ComputeFilesToPublish" Condition="'$(SkipClientBuild)' != 'true'">
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" Condition="!Exists('$(SpaRoot)node_modules')" />
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
     <ItemGroup>

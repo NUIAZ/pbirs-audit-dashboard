@@ -1,0 +1,22 @@
+# PBIRS Audit Dashboard — docker compose example.
+#
+#   docker compose up -d        → build and run on http://localhost:8080
+#
+# Configure the report server connection either on the Settings page after
+# first launch (persisted in the pbirs-audit-data volume) or by uncommenting
+# the environment variable below. Linux containers cannot use Windows
+# integrated authentication — use a SQL Server login.
+services:
+  pbirs-audit:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      # Saved connection settings + uploaded logo survive container recreation.
+      - pbirs-audit-data:/app/App_Data
+    # environment:
+    #   ReportServerDatabase__Connection: "Server=MYPBISERVER;Database=ReportServer;User Id=pbirs_audit_reader;Password=<strong password>;Encrypt=True;TrustServerCertificate=True"
+    restart: unless-stopped
+
+volumes:
+  pbirs-audit-data:
