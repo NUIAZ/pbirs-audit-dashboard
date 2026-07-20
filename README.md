@@ -14,10 +14,6 @@ Built with React 18 + Vite + TypeScript on the front end and ASP.NET Core 8 on t
 |---|---|
 | ![Insights](docs/screenshots/insights.png) | ![Report Adoption](docs/screenshots/adoption.png) |
 
-| Refresh History | Settings |
-|---|---|
-| ![Refresh History](docs/screenshots/refresh-history.png) | ![Settings](docs/screenshots/settings.png) |
-
 ## Features
 
 - **Insights** — at-a-glance overview: report opens, reports viewed, refresh counts and failures,

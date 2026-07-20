@@ -21,3 +21,4 @@ coverage/
 
 # Local screenshot staging - keep raw captures out of the public repo
 images/
+*.tsbuildinfo
