@@ -111,17 +111,25 @@ no CLR, nothing to install on your report server:
 - A SQL login (or Windows account) with **db_datareader** on that database
   (or `SELECT` on `dbo.ExecutionLog3` and `dbo.Catalog`)
 
-## Getting started (development)
+## Getting started
 
-Visual Studio users: open `PbirsAuditDashboard.sln` (the server project) and press F5, then run the
-client with `npm run dev`. Or from the command line:
+**Visual Studio (fastest):** open `PbirsAuditDashboard.slnx` and press **F5**. On the first run the
+build detects that `wwwroot` is empty, installs npm packages, and builds the React client into it
+(this one-time step can take a minute — watch the Output window); then your browser opens at
+http://localhost:5210 automatically. Go to **Settings**, enter your server details, hit
+**Test Connection**, then **Save**.
+
+> After editing client code, refresh the served copy with `cd client && npm run build`
+> (or delete `server/wwwroot` and press F5 again) — or use the live-reload workflow below.
+
+**Command line / live client development:**
 
 ```bash
 # 1. API (http://localhost:5210)
 cd server
 dotnet run
 
-# 2. Client (http://localhost:5173, proxies /api to the server)
+# 2. Client (http://localhost:5173, proxies /api to the server, hot-reloads on save)
 cd client
 npm install
 npm run dev

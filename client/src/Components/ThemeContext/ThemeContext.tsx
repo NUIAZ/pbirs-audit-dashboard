@@ -1,17 +1,45 @@
-/**
- * Runtime theming via CSS custom properties. The selected theme key is
- * persisted to localStorage ('pbirs-theme') and applied to <html> / <body> on
- * load and on change.
+/*
+ * ThemeContext.tsx — Runtime theming via CSS custom properties.
+ *
+ * How it works: every stylesheet in the app references CSS variables
+ * (--bg-primary, --accent-color, --nav-bg, ...) instead of hard-coded
+ * colors. A theme is just a named bag of values for those variables
+ * (ThemeDef.vars). Switching themes writes the new values onto the <html>
+ * element with style.setProperty, which restyles the entire app instantly —
+ * no re-render of component styles, no CSS class swapping, no page reload.
+ *
+ * The selected theme key is persisted to localStorage ('pbirs-theme') and
+ * applied to <html> / <body> on load and on change, so the choice survives
+ * reloads and new tabs. applyTheme also stamps data-theme="<key>" on <body>
+ * for the rare style that needs a theme-specific selector rather than a
+ * variable.
+ *
+ * Consumers:
+ *   - App.tsx wraps the whole tree in <ThemeProvider>.
+ *   - Header.tsx uses useTheme() + THEMES to render the theme picker panel.
  */
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 
+/**
+ * A complete theme definition.
+ */
 export interface ThemeDef {
+    /** Stable identifier stored in localStorage and stamped on <body data-theme>. */
     key: string;
+    /** Human-readable name shown in the Header's theme picker. */
     name: string;
+    /** Representative color used for the picker's swatch circle. */
     preview: string;
+    /** CSS custom property name → value map applied to the document root. */
     vars: Record<string, string>;
 }
 
+/**
+ * The built-in theme catalog. THEMES[0] ('light') doubles as the fallback
+ * when no theme is stored or the stored key is unknown (see getTheme).
+ * Every theme must define the same set of variables — the stylesheets assume
+ * all of them exist.
+ */
 export const THEMES: ThemeDef[] = [
     {
         key: 'light', name: 'Light', preview: '#01579A',
@@ -114,32 +142,61 @@ export const THEMES: ThemeDef[] = [
     },
 ];
 
+// localStorage key under which the selected theme's `key` is saved.
 const STORAGE_KEY = 'pbirs-theme';
 
+/**
+ * Resolves a theme key to its definition. Unknown or missing keys fall back
+ * to the first theme (Light), so a stale/corrupt localStorage value can
+ * never break rendering.
+ */
 export function getTheme(key?: string | null): ThemeDef {
     return THEMES.find(t => t.key === key) ?? THEMES[0];
 }
 
+/**
+ * Writes a theme's variables onto the document root and stamps
+ * data-theme="<key>" on <body>. Exported separately from the provider so it
+ * could also be called outside React (e.g. before hydration) if needed.
+ */
 export function applyTheme(theme: ThemeDef) {
     const root = document.documentElement;
     for (const [prop, value] of Object.entries(theme.vars)) {
         root.style.setProperty(prop, value);
     }
+    // Hook for theme-specific CSS selectors, e.g. body[data-theme='dark'] { ... }
     document.body.setAttribute('data-theme', theme.key);
 }
 
+/** Shape of the value provided by ThemeContext / returned by useTheme(). */
 interface ThemeContextType {
+    /** The currently active theme definition. */
     theme: ThemeDef;
+    /** Switches theme by key, applies it to the DOM, and persists the choice. */
     setTheme: (key: string) => void;
 }
 
+// Default is undefined on purpose: useTheme() throws when there is no
+// provider, which catches "component rendered outside <ThemeProvider>" bugs
+// immediately instead of silently using a dummy theme.
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+/**
+ * Provides the current theme and a setter to the whole app (wrapped around
+ * everything in App.tsx).
+ *
+ * The initial state is read lazily from localStorage so the saved theme is
+ * active on the very first render, and useLayoutEffect applies the CSS
+ * variables *before* the browser paints — together these prevent any flash
+ * of the default theme on page load.
+ */
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     const [theme, setThemeState] = useState<ThemeDef>(() => getTheme(localStorage.getItem(STORAGE_KEY)));
 
+    // Layout effect (not a plain effect) so variable writes happen pre-paint.
     useLayoutEffect(() => { applyTheme(theme); }, [theme]);
 
+    /** Public setter: resolve key → definition, update state, persist. */
     const setTheme = (key: string) => {
         const t = getTheme(key);
         setThemeState(t);
@@ -153,6 +210,10 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
+/**
+ * Hook for accessing the active theme and setTheme(). Throws if called
+ * outside <ThemeProvider> (see the createContext note above).
+ */
 export const useTheme = () => {
     const ctx = useContext(ThemeContext);
     if (!ctx) throw new Error('useTheme must be used within a ThemeProvider');

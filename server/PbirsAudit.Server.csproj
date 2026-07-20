@@ -1,15 +1,75 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!--
+    PBIRS Audit Dashboard — server project.
+
+    This is a deliberately small ASP.NET Core 8 host with a single job:
+      1. Serve the JSON API under /api (see Controllers/).
+      2. Serve the pre-built React client as static files from wwwroot/.
+
+    The React client lives in ../client and `npm run build` outputs straight
+    into this project's wwwroot folder (see client/vite.config.ts), so in
+    production `dotnet run` serves the entire app from one process/port.
+  -->
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PbirsAudit.Server</RootNamespace>
     <Version>1.0.0</Version>
+
+    <!-- Location of the React client relative to this project. Used by the
+         client-build targets below. -->
+    <SpaRoot>..\client\</SpaRoot>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The only runtime dependency: ADO.NET client used to query the
+         ReportServer database (dbo.ExecutionLog3 / dbo.Catalog). -->
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
   </ItemGroup>
+
+  <!--
+    First-run convenience: make F5 in Visual Studio (or `dotnet run`) "just work"
+    on a fresh clone.
+
+    wwwroot/ is build output and is NOT committed (see .gitignore), so on a fresh
+    clone there is no client to serve. This target detects that case and builds
+    the React client once (npm install + npm run build) before the server builds.
+
+    It only runs when wwwroot/index.html is missing, so day-to-day F5 stays fast.
+    After editing client code, refresh the served copy with:
+        cd client && npm run build
+    or simply delete server/wwwroot to trigger this target again.
+    (For live client development use `npm run dev` instead — the Vite dev server
+    on :5173 hot-reloads and proxies /api to this server on :5210.)
+  -->
+  <Target Name="BuildClientIfMissing" BeforeTargets="Build" Condition="!Exists('$(MSBuildProjectDirectory)\wwwroot\index.html')">
+    <Message Importance="high" Text="wwwroot is empty — building the React client (first run only, this can take a minute)..." />
+    <!-- Install client dependencies only when node_modules is absent. -->
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" Condition="!Exists('$(SpaRoot)node_modules')" />
+    <!-- Type-checks with tsc, then vite-builds into server/wwwroot. -->
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
+  </Target>
+
+  <!--
+    Publish support: `dotnet publish` should always ship a fresh client build.
+    Unlike the F5 target above, this rebuilds unconditionally, then explicitly
+    adds the wwwroot output to the publish file list (files generated during the
+    build would otherwise be missed by the static-web-assets glob that was
+    evaluated before they existed).
+  -->
+  <Target Name="BuildClientOnPublish" BeforeTargets="ComputeFilesToPublish">
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" Condition="!Exists('$(SpaRoot)node_modules')" />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
+    <ItemGroup>
+      <_FreshClientFiles Include="$(MSBuildProjectDirectory)\wwwroot\**" />
+      <ResolvedFileToPublish Include="@(_FreshClientFiles)" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot\%(_FreshClientFiles.RecursiveDir)%(_FreshClientFiles.Filename)%(_FreshClientFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
 
 </Project>
