@@ -13,6 +13,9 @@
  *     (SQL login vs Windows integrated), username/password (SQL mode only),
  *     and a "trust server certificate" checkbox.
  *   - Test Connection / Save buttons with inline success/failure result.
+ *   - A "Company Logo" branding panel: upload a custom header logo and set
+ *     its display size with a live, header-styled preview; changes apply on
+ *     Save (the Header updates instantly via BrandingContext).
  *   - A closing info bar about where credentials are stored server-side and
  *     the app's no-built-in-auth posture.
  *
@@ -22,6 +25,8 @@
  *   PUT  /api/settings       → save settings
  *   POST /api/settings/test  → try connecting with the submitted values
  *                              without saving them
+ *   PUT  /api/branding       → save the logo image and/or its display size
+ *                              (see services/brandingService.ts)
  *
  * Password handling (the notable part): the stored password never round-trips
  * to the browser. The GET response only says *whether* one exists
@@ -34,10 +39,27 @@
 import { useEffect, useState } from 'react';
 import LoadingSpinner from '../Shared/LoadingSpinner';
 import { useToast } from '../Toast/Toast';
+import { useBranding } from '../Branding/BrandingContext';
+import { saveBranding, logoUrl } from '../../services/brandingService';
+import defaultLogo from '../../assets/logo.svg';
 import {
     getSettings, saveSettings, testConnection,
     type ConnectionSettingsDto, type ConnectionSettingsUpdate, type TestConnectionResult,
 } from '../../services/settingsService';
+
+/* ── Branding (company logo) constants ──
+ * Mirror the server's validation (BrandingController): accepted formats,
+ * 1 MB size cap, and the 16–52px height range that fits the 64px header bar. */
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'image/gif'];
+const LOGO_MAX_BYTES = 1024 * 1024;
+const LOGO_MIN_H = 16, LOGO_MAX_H = 52;
+
+/** A picked-but-not-yet-saved logo file: upload payload plus a local preview URL. */
+interface PendingLogo {
+    base64: string;        // raw base64 (data: URL prefix stripped) for the PUT body
+    contentType: string;   // MIME type reported by the browser
+    dataUrl: string;       // full data: URL for the live preview <img>
+}
 
 /**
  * Settings page component. Loads the current connection settings once on
@@ -47,6 +69,9 @@ import {
  */
 const Settings = () => {
     const { showToast } = useToast();
+    // Branding lives in a global context so the Header's logo updates the
+    // moment a save succeeds (refresh() re-fetches; Header re-renders).
+    const { branding, refresh: refreshBranding } = useBranding();
     const [loading, setLoading] = useState(true);    // initial GET in flight
     const [saving, setSaving] = useState(false);     // PUT in flight (disables both buttons)
     const [testing, setTesting] = useState(false);   // POST /test in flight (ditto)
@@ -145,6 +170,74 @@ const Settings = () => {
             setSaving(false);
         }
     };
+
+    /* ── Branding (company logo) state & handlers ── */
+
+    // A newly picked file waiting to be saved; null = no pending change.
+    const [pendingLogo, setPendingLogo] = useState<PendingLogo | null>(null);
+    // Display height slider value; synced from the saved value once it loads.
+    const [logoHeight, setLogoHeight] = useState(34);
+    const [savingLogo, setSavingLogo] = useState(false);
+
+    // Adopt the saved height when branding (asynchronously) arrives or changes.
+    useEffect(() => { if (branding) setLogoHeight(branding.logoHeightPx); }, [branding]);
+
+    // Validate the picked file client-side (same rules the server enforces),
+    // then read it as a data: URL — the preview uses it whole, the upload
+    // sends just the base64 part after the comma.
+    const onPickLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';   // allow re-picking the same file later
+        if (!file) return;
+        if (!LOGO_TYPES.includes(file.type)) { showToast('Logo must be a PNG, JPEG, SVG, WebP, or GIF image.', 'error'); return; }
+        if (file.size > LOGO_MAX_BYTES) { showToast('Logo must be 1 MB or smaller.', 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = String(reader.result);
+            setPendingLogo({ base64: dataUrl.slice(dataUrl.indexOf(',') + 1), contentType: file.type, dataUrl });
+        };
+        reader.readAsDataURL(file);
+    };
+
+    // Save size + (when one is pending) the new image, then refresh the
+    // context so the header logo updates immediately.
+    const onSaveLogo = async () => {
+        setSavingLogo(true);
+        try {
+            await saveBranding({
+                logoBase64: pendingLogo?.base64,
+                contentType: pendingLogo?.contentType,
+                logoHeightPx: logoHeight,
+            });
+            refreshBranding();
+            setPendingLogo(null);
+            showToast('Logo settings saved.');
+        } catch (e: unknown) {
+            const message = (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Failed to save logo.';
+            showToast(message, 'error');
+        } finally {
+            setSavingLogo(false);
+        }
+    };
+
+    // Delete the stored logo; the header falls back to the bundled default.
+    const onRemoveLogo = async () => {
+        setSavingLogo(true);
+        try {
+            await saveBranding({ removeLogo: true, logoHeightPx: logoHeight });
+            refreshBranding();
+            setPendingLogo(null);
+            showToast('Logo removed — using the default.');
+        } catch {
+            showToast('Failed to remove logo.', 'error');
+        } finally {
+            setSavingLogo(false);
+        }
+    };
+
+    // Preview precedence: freshly picked file → saved custom logo → bundled default.
+    const previewSrc = pendingLogo?.dataUrl
+        ?? (branding?.hasLogo ? logoUrl(branding.version) : defaultLogo);
 
     // Full-page spinner until the initial settings GET resolves — rendering
     // the form early would flash empty fields and then overwrite user input.
@@ -268,6 +361,53 @@ const Settings = () => {
                             </div>
                         </div>
                     )}
+                </div>
+            </div>
+
+            {/* ── Company logo (branding) ──
+                Upload a logo and choose its header display size. The preview bar
+                mimics the header (same --nav-bg background, right-aligned) and
+                scales live with the slider; nothing applies until Save. */}
+            <div className="panel" style={{ maxWidth: 720, marginTop: 16 }}>
+                <h2 className="panel-title"><i className="bi bi-image me-2" /> Company Logo</h2>
+                <div className="form-grid">
+                    <div className="form-group">
+                        <label>Preview</label>
+                        <div style={{
+                            background: 'var(--nav-bg)', borderRadius: 8, padding: '10px 14px',
+                            display: 'flex', alignItems: 'center', justifyContent: 'flex-end', minHeight: 64,
+                        }}>
+                            <img src={previewSrc} alt="Logo preview" style={{ height: logoHeight, width: 'auto', display: 'block' }} />
+                        </div>
+                        <span className="field-hint">How it will look in the top-right of the header.</span>
+                    </div>
+
+                    <div className="form-row">
+                        <div className="form-group">
+                            <label>Image {branding?.hasLogo && !pendingLogo ? '(current logo shown)' : ''}</label>
+                            <input type="file" accept={LOGO_TYPES.join(',')} onChange={onPickLogo} />
+                            <span className="field-hint">PNG, JPEG, SVG, WebP, or GIF up to 1&nbsp;MB. Transparent backgrounds look best on the colored header.</span>
+                        </div>
+                        <div className="form-group">
+                            <label>Size — {logoHeight}px tall</label>
+                            <input type="range" min={LOGO_MIN_H} max={LOGO_MAX_H} value={logoHeight}
+                                onChange={e => setLogoHeight(Number(e.target.value))} />
+                            <span className="field-hint">Width scales automatically to keep the aspect ratio.</span>
+                        </div>
+                    </div>
+
+                    {/* Save applies both the pending image (if any) and the size; Remove
+                        only appears once a custom logo is stored. */}
+                    <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                        <button className="btn-primary" onClick={onSaveLogo} disabled={savingLogo}>
+                            {savingLogo ? <span className="spinner-border spinner-border-sm" /> : <i className="bi bi-check-lg" />} Save Logo
+                        </button>
+                        {branding?.hasLogo && (
+                            <button className="btn-cancel" onClick={onRemoveLogo} disabled={savingLogo}>
+                                <i className="bi bi-trash" /> Remove Logo
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
 

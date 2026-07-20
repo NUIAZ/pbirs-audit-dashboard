@@ -16,6 +16,7 @@ builder.Services.AddControllers();
 // Singleton: the connection settings are process-wide state (one settings file, one
 // in-memory cache of it), so a single shared instance is both correct and cheap.
 builder.Services.AddSingleton<IConnectionSettingsService, ConnectionSettingsService>();
+builder.Services.AddSingleton<IBrandingService, BrandingService>();
 
 // Scoped: one audit-service instance per HTTP request. The service is stateless apart
 // from its reference to the settings singleton, so scoped is a safe default lifetime.

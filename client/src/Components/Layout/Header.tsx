@@ -16,6 +16,8 @@
 import { useState } from 'react';
 import { Container, Navbar } from 'react-bootstrap';
 import { useTheme, THEMES } from '../ThemeContext/ThemeContext';
+import { useBranding } from '../Branding/BrandingContext';
+import { logoUrl } from '../../services/brandingService';
 import logo from '../../assets/logo.svg';
 import './Header.css';
 
@@ -33,6 +35,9 @@ interface HeaderProps {
  */
 const Header = ({ onMenuClick, onHelpClick }: HeaderProps) => {
     const { theme, setTheme } = useTheme();
+    // Custom logo + display size configured on the Settings page; null falls
+    // back to the bundled default logo at its stock height.
+    const { branding } = useBranding();
     // Local UI state: whether the theme picker popover is visible.
     const [showThemes, setShowThemes] = useState(false);
 
@@ -75,8 +80,16 @@ const Header = ({ onMenuClick, onHelpClick }: HeaderProps) => {
                             <i className="bi bi-palette" style={{ fontSize: '1.15rem' }} />
                         </button>
 
-                        {/* Replace client/src/assets/logo.svg with your own logo. */}
-                        <img src={logo} alt="Logo" className="nav-logo" />
+                        {/* Company logo: the image uploaded on the Settings page when one
+                            exists (versioned URL so saves bust the browser cache), otherwise
+                            the bundled default. The configured height applies either way;
+                            width follows automatically (.nav-logo sets width: auto). */}
+                        <img
+                            src={branding?.hasLogo ? logoUrl(branding.version) : logo}
+                            alt="Logo"
+                            className="nav-logo"
+                            style={branding ? { height: branding.logoHeightPx } : undefined}
+                        />
                     </div>
                 </Container>
             </Navbar>

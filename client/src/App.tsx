@@ -25,6 +25,7 @@ import { Route, Routes } from 'react-router-dom';
 import Header from './Components/Layout/Header';
 import Sidebar from './Components/Layout/Sidebar';
 import HelpPanel from './Components/Help/HelpPanel';
+import { BrandingProvider } from './Components/Branding/BrandingContext';
 import SpotlightTour, { TOUR_STEPS } from './Components/Help/SpotlightTour';
 import LoadingSpinner from './Components/Shared/LoadingSpinner';
 import { ToastProvider } from './Components/Toast/Toast';
@@ -87,33 +88,35 @@ function App() {
     return (
         <ThemeProvider>
             <ToastProvider>
-                <div className="app-container">
-                    <Header onMenuClick={() => setSidebarOpen(true)} onHelpClick={() => setHelpOpen(true)} />
-                    <div className="app-body">
-                        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-                        <div className="main-content">
-                            {/* Fallback shows while a lazy route chunk downloads. */}
-                            <Suspense fallback={<LoadingSpinner />}>
-                                <Routes>
-                                    <Route path="/" element={<PbiInsights />} />
-                                    <Route path="/adoption" element={<ReportAdoption />} />
-                                    <Route path="/refresh" element={<RefreshHistory />} />
-                                    <Route path="/settings" element={<Settings />} />
-                                    <Route path="*" element={<NotFound />} />
-                                </Routes>
-                            </Suspense>
+                <BrandingProvider>
+                    <div className="app-container">
+                        <Header onMenuClick={() => setSidebarOpen(true)} onHelpClick={() => setHelpOpen(true)} />
+                        <div className="app-body">
+                            <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+                            <div className="main-content">
+                                {/* Fallback shows while a lazy route chunk downloads. */}
+                                <Suspense fallback={<LoadingSpinner />}>
+                                    <Routes>
+                                        <Route path="/" element={<PbiInsights />} />
+                                        <Route path="/adoption" element={<ReportAdoption />} />
+                                        <Route path="/refresh" element={<RefreshHistory />} />
+                                        <Route path="/settings" element={<Settings />} />
+                                        <Route path="*" element={<NotFound />} />
+                                    </Routes>
+                                </Suspense>
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Help modal and spotlight tour overlays (mutually exclusive). */}
-                    {helpOpen && (
-                        <HelpPanel
-                            onClose={() => setHelpOpen(false)}
-                            onStartTour={() => { setHelpOpen(false); setTourActive(true); }}
-                        />
-                    )}
-                    {tourActive && <SpotlightTour steps={TOUR_STEPS} onClose={endTour} />}
-                </div>
+                        {/* Help modal and spotlight tour overlays (mutually exclusive). */}
+                        {helpOpen && (
+                            <HelpPanel
+                                onClose={() => setHelpOpen(false)}
+                                onStartTour={() => { setHelpOpen(false); setTourActive(true); }}
+                            />
+                        )}
+                        {tourActive && <SpotlightTour steps={TOUR_STEPS} onClose={endTour} />}
+                    </div>
+                </BrandingProvider>
             </ToastProvider>
         </ThemeProvider>
     );

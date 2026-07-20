@@ -64,8 +64,8 @@ const HelpPanel = ({ onClose, onStartTour }: HelpPanelProps) => (
                     <li>History is capped by the server&apos;s <code>ExecutionLogDaysKept</code> setting
                         (60 days by default) — the longer time windows only fill up after you raise it.</li>
                     <li>&quot;Report opens&quot; counts interactive Power BI (.pbix) report views.</li>
-                    <li>Use the <i className="bi bi-palette" /> button for themes (including dark mode), and swap
-                        <code>client/src/assets/logo.svg</code> for your own logo.</li>
+                    <li>Use the <i className="bi bi-palette" /> button for themes (including dark mode). Upload your
+                        company logo — and set its size — in the <b>Settings</b> page&apos;s Company Logo section.</li>
                 </ul>
             </div>
         </div>

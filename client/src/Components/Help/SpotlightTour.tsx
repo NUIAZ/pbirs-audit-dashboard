@@ -56,7 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
     {
         target: '[aria-label="Theme"]',
         title: 'Make it yours',
-        body: 'Nine accent themes including dark mode — applied instantly and remembered in this browser. The logo in the corner is swappable too (see the README).',
+        body: 'Nine accent themes including dark mode — applied instantly and remembered in this browser. The logo in the corner is yours too: upload one under Settings → Company Logo.',
     },
     {
         target: '[data-tour="help"]',

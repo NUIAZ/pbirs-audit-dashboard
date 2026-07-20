@@ -29,7 +29,9 @@ Built with React 18 + Vite + TypeScript on the front end and ASP.NET Core 8 on t
 - **Built-in help & guided tour** — a spotlight walkthrough auto-runs on first launch and can be
   relaunched anytime from the header's **?** button, which also opens a quick-reference help panel.
 - Light/dark + 9 accent themes, responsive layout, collapsible sidebar.
-- Swap `client/src/assets/logo.svg` for your own logo (shown in the top-right corner).
+- **Custom logo** — upload your company logo and set its display size right from the Settings
+  page (live preview; stored server-side in gitignored `App_Data/`). The bundled
+  `client/src/assets/logo.svg` remains the default until you do.
 
 ## Tech stack
 
