@@ -20,10 +20,12 @@
  *   /settings  → Settings        (report server connection configuration)
  *   *          → NotFound        (catch-all for unknown URLs)
  */
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Header from './Components/Layout/Header';
 import Sidebar from './Components/Layout/Sidebar';
+import HelpPanel from './Components/Help/HelpPanel';
+import SpotlightTour, { TOUR_STEPS } from './Components/Help/SpotlightTour';
 import LoadingSpinner from './Components/Shared/LoadingSpinner';
 import { ToastProvider } from './Components/Toast/Toast';
 import { ThemeProvider } from './Components/ThemeContext/ThemeContext';
@@ -55,15 +57,38 @@ const NotFound = () => (
  * hamburger button and closed by tapping the backdrop, the close button, or
  * any nav link.
  */
+/** localStorage flag that marks the spotlight tour as already seen, so it only auto-runs on the very first visit. */
+const TOUR_SEEN_KEY = 'help-tour-seen';
+
 function App() {
     // Mobile-only drawer state: Header opens it, Sidebar closes it.
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    // Help modal (opened by the Header's "?" button) and the spotlight tour.
+    // The two are mutually exclusive: starting the tour closes the modal.
+    const [helpOpen, setHelpOpen] = useState(false);
+    const [tourActive, setTourActive] = useState(false);
+
+    // First-visit onboarding: auto-start the tour once, after a short delay so
+    // the initial page has rendered something to point at. Completing or
+    // skipping it sets TOUR_SEEN_KEY, so it never auto-runs again — but it can
+    // always be relaunched from the Help panel.
+    useEffect(() => {
+        if (localStorage.getItem(TOUR_SEEN_KEY)) return;
+        const timer = window.setTimeout(() => setTourActive(true), 900);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    /** Ends the tour (finished or skipped) and remembers that it has been seen. */
+    const endTour = () => {
+        localStorage.setItem(TOUR_SEEN_KEY, 'true');
+        setTourActive(false);
+    };
 
     return (
         <ThemeProvider>
             <ToastProvider>
                 <div className="app-container">
-                    <Header onMenuClick={() => setSidebarOpen(true)} />
+                    <Header onMenuClick={() => setSidebarOpen(true)} onHelpClick={() => setHelpOpen(true)} />
                     <div className="app-body">
                         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
                         <div className="main-content">
@@ -79,6 +104,15 @@ function App() {
                             </Suspense>
                         </div>
                     </div>
+
+                    {/* Help modal and spotlight tour overlays (mutually exclusive). */}
+                    {helpOpen && (
+                        <HelpPanel
+                            onClose={() => setHelpOpen(false)}
+                            onStartTour={() => { setHelpOpen(false); setTourActive(true); }}
+                        />
+                    )}
+                    {tourActive && <SpotlightTour steps={TOUR_STEPS} onClose={endTour} />}
                 </div>
             </ToastProvider>
         </ThemeProvider>

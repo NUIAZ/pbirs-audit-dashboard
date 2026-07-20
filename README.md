@@ -26,6 +26,8 @@ Built with React 18 + Vite + TypeScript on the front end and ASP.NET Core 8 on t
   durations, and click-to-filter stat cards.
 - **Settings** — enter your report server connection (SQL or Windows auth) right in the UI, with a
   one-click connection test. Nothing sensitive lives in the client.
+- **Built-in help & guided tour** — a spotlight walkthrough auto-runs on first launch and can be
+  relaunched anytime from the header's **?** button, which also opens a quick-reference help panel.
 - Light/dark + 9 accent themes, responsive layout, collapsible sidebar.
 - Swap `client/src/assets/logo.svg` for your own logo (shown in the top-right corner).
 

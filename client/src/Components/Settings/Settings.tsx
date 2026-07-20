@@ -188,7 +188,8 @@ const Settings = () => {
                 </div>
             )}
 
-            <div className="panel" style={{ maxWidth: 720 }}>
+            {/* data-tour anchors the final step of the spotlight tour (see Help/SpotlightTour.tsx). */}
+            <div className="panel" style={{ maxWidth: 720 }} data-tour="settings-form">
                 <h2 className="panel-title"><i className="bi bi-hdd-network me-2" /> Report Server Connection</h2>
                 <div className="form-grid">
                     <div className="form-row">

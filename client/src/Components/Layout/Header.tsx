@@ -22,6 +22,8 @@ import './Header.css';
 interface HeaderProps {
     /** Invoked when the mobile hamburger is tapped; App.tsx opens the sidebar drawer in response. */
     onMenuClick: () => void;
+    /** Invoked when the "?" button is clicked; App.tsx opens the Help panel in response. */
+    onHelpClick: () => void;
 }
 
 /**
@@ -29,7 +31,7 @@ interface HeaderProps {
  * and logo. The theme panel's open/closed state is purely local — the chosen
  * theme itself is global state provided by ThemeContext.
  */
-const Header = ({ onMenuClick }: HeaderProps) => {
+const Header = ({ onMenuClick, onHelpClick }: HeaderProps) => {
     const { theme, setTheme } = useTheme();
     // Local UI state: whether the theme picker popover is visible.
     const [showThemes, setShowThemes] = useState(false);
@@ -49,6 +51,19 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     </div>
 
                     <div className="nav-right">
+                        {/* Opens the Help panel (quick reference + spotlight tour).
+                            data-tour="help" lets the tour point back at this button. */}
+                        <button
+                            type="button"
+                            className="nav-icon-btn"
+                            aria-label="Help"
+                            data-tour="help"
+                            onClick={onHelpClick}
+                            title="Help & tour"
+                        >
+                            <i className="bi bi-question-circle" style={{ fontSize: '1.15rem' }} />
+                        </button>
+
                         <button
                             type="button"
                             className={`nav-icon-btn${showThemes ? ' active' : ''}`}
