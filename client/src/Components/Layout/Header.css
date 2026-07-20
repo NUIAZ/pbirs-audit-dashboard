@@ -1,0 +1,132 @@
+/* ── Hamburger (mobile) ── */
+.nav-hamburger {
+    background: none;
+    border: none;
+    color: color-mix(in srgb, var(--nav-text) 85%, transparent);
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+}
+.nav-hamburger:hover { background: rgba(0, 0, 0, 0.12); color: var(--nav-text); }
+
+.nav-left {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.nav-app-title {
+    color: var(--nav-text);
+    font-weight: 600;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Right side: theme picker + logo ── */
+.nav-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    min-width: 0;
+}
+
+.nav-logo {
+    height: 34px;
+    width: auto;
+    display: block;
+}
+
+.nav-icon-btn {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.nav-icon-btn:hover { color: #fff; background-color: rgba(255, 255, 255, 0.15); }
+.nav-icon-btn.active { color: #fff; background-color: rgba(255, 255, 255, 0.2); }
+
+/* ── Theme panel ── */
+.panel-overlay { position: fixed; inset: 0; z-index: 1050; }
+.theme-panel {
+    position: fixed;
+    top: calc(var(--header-height, 64px) + 4px);
+    right: 16px;
+    width: 280px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+    z-index: 1051;
+    overflow: hidden;
+    animation: panelSlideIn 0.15s ease-out;
+    color: var(--text-primary);
+}
+@keyframes panelSlideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.theme-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--nav-bg);
+    color: var(--nav-text);
+    font-weight: 600;
+    font-size: 14px;
+}
+.theme-panel-body { padding: 12px; }
+.theme-swatch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.theme-swatch-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: none;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    text-align: left;
+}
+.theme-swatch-btn:hover { background: var(--bg-primary); border-color: var(--swatch-color, var(--accent-color)); }
+.theme-swatch-btn.selected {
+    border-color: var(--swatch-color, var(--accent-color));
+    border-width: 2px;
+    background: color-mix(in srgb, var(--swatch-color, var(--accent-color)) 8%, transparent);
+}
+.theme-swatch-circle {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+.theme-swatch-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 576px) {
+    .theme-panel { right: 8px; left: 8px; width: auto; }
+}
+@media (max-width: 768px) {
+    .nav-app-title { font-size: 0.9rem; }
+}

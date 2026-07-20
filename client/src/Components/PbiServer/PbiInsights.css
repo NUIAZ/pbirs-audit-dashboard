@@ -1,0 +1,87 @@
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+.chart-grid .chart-wide { grid-column: 1 / -1; }
+.chart-grid .chart-span2 { grid-column: span 2; }   /* Top Opens: wider than the small Outcomes donut */
+@media (max-width: 900px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .chart-grid .chart-wide,
+    .chart-grid .chart-span2 { grid-column: auto; }
+}
+
+/* Day-window selector — yellow for quick recognition (applies in both themes) */
+.days-select {
+    background: #fde68a;
+    border-color: #f59e0b;
+    color: #7c4a03;
+    font-weight: 600;
+}
+.days-select:focus { outline: 2px solid #f59e0b; outline-offset: 1px; }
+
+/* Panel-title row with a chart-type chip pushed to the right */
+.chart-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Bar / Line toggle chip */
+.chart-chip { display: inline-flex; border: 1px solid var(--card-border); border-radius: 6px; overflow: hidden; }
+.chart-chip button {
+    border: none; background: transparent; cursor: pointer;
+    font-size: 0.74rem; font-weight: 600; color: var(--text-secondary);
+    padding: 3px 9px; display: inline-flex; align-items: center; gap: 4px;
+}
+.chart-chip button + button { border-left: 1px solid var(--card-border); }
+.chart-chip button.is-active { background: var(--accent-color); color: #fff; }
+
+/* ── Horizontal bars ── */
+.hbar { display: flex; flex-direction: column; gap: 10px; }
+.hbar-row { display: flex; align-items: center; gap: 10px; }
+.hbar-label {
+    flex: 0 0 210px; max-width: 210px;
+    display: flex; flex-direction: column; line-height: 1.15; overflow: hidden;
+}
+.hbar-name { font-size: 0.82rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-hint { font-size: 0.68rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track {
+    position: relative; flex: 1;
+    height: 18px; border-radius: 4px;
+    background: color-mix(in srgb, var(--card-bg) 80%, var(--text-secondary) 12%);
+    overflow: hidden;
+}
+.hbar-fill { position: absolute; top: 0; left: 0; height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+.hbar-fail { background: var(--danger) !important; }
+.hbar-value { flex: 0 0 56px; text-align: right; font-weight: 700; font-size: 0.82rem; color: var(--text-primary); }
+
+/* ── Donut ── */
+.donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0; }
+.donut-pct { font-size: 1.6rem; font-weight: 700; fill: var(--text-primary); }
+.donut-sub { font-size: 0.7rem; fill: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+.donut-legend { display: flex; gap: 18px; font-size: 0.85rem; color: var(--text-secondary); }
+.donut-legend b { color: var(--text-primary); margin-left: 4px; }
+.donut-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+/* ── Column chart ── */
+.colchart { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding-top: 8px; }
+.colchart-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; border-radius: 4px; padding-bottom: 2px; }
+.colchart-col.is-weekend { background: color-mix(in srgb, var(--text-secondary) 7%, transparent); }
+.colchart-col:hover { background: color-mix(in srgb, var(--accent-color) 9%, transparent); }
+.colchart-val { font-size: 0.66rem; font-weight: 700; color: var(--text-primary); height: 14px; line-height: 14px; }
+.colchart-barwrap { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--card-border); }
+.colchart-bar { width: 64%; max-width: 26px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.colchart-seg { width: 100%; }
+.colchart-seg:first-child { border-radius: 3px 3px 0 0; }
+.colchart-zero { width: 100%; height: 2px; background: color-mix(in srgb, var(--text-secondary) 25%, transparent); }
+.colchart-label { font-size: 0.66rem; color: var(--text-secondary); margin-top: 4px; white-space: nowrap; }
+.colchart-wd { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+
+.chart-legend { display: flex; gap: 18px; font-size: 0.82rem; color: var(--text-secondary); margin-top: 10px; justify-content: center; }
+.chart-summary { font-size: 0.78rem; color: var(--text-secondary); margin-top: 10px; text-align: center; }
+
+/* Dense (30-day) bar view: tighter gaps so columns still fit */
+.colchart.is-dense { gap: 3px; }
+.colchart.is-dense .colchart-bar { max-width: 18px; }
+
+/* Line variant */
+.linechart { width: 100%; height: 200px; display: block; }
+.lc-axis { stroke: var(--card-border); }
+.lc-dates { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--text-secondary); margin-top: 2px; }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="36" viewBox="0 0 150 36" role="img" aria-label="Company logo placeholder">
+  <!-- Placeholder logo — replace this file (client/src/assets/logo.svg) with your own logo. -->
+  <g>
+    <rect x="2" y="2" width="32" height="32" rx="7" fill="#ffffff" opacity="0.14"/>
+    <rect x="8.5" y="19" width="4.5" height="9.5" rx="1.2" fill="#ffffff" opacity="0.85"/>
+    <rect x="15.75" y="13" width="4.5" height="15.5" rx="1.2" fill="#ffffff"/>
+    <rect x="23" y="8" width="4.5" height="20.5" rx="1.2" fill="#7fd4ff"/>
+  </g>
+  <text x="42" y="19" font-family="Inter, system-ui, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">YOUR</text>
+  <text x="42" y="32" font-family="Inter, system-ui, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" opacity="0.75">LOGO</text>
+</svg>

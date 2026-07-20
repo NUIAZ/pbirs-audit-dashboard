@@ -1,0 +1,20 @@
+# Dependencies / build output
+node_modules/
+dist/
+bin/
+obj/
+.vs/
+*.user
+
+# Built SPA (vite build outputs into the server's wwwroot)
+server/wwwroot/
+
+# Runtime data — contains the saved report server connection (credentials). Never commit.
+server/App_Data/
+
+# Local env
+.env
+*.local
+
+# Test output
+coverage/

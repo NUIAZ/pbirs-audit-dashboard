@@ -1,0 +1,174 @@
+# PBIRS Audit Dashboard
+
+A self-hosted usage & refresh dashboard for **Power BI Report Server (PBIRS)**. Point it at your
+ReportServer catalog database and get instant visibility into report adoption, per-user activity,
+and dataset refresh health — no changes to your report server required.
+
+Built with React 18 + Vite + TypeScript on the front end and ASP.NET Core 8 on the back end.
+
+## Screenshots
+
+| Insights | Report Adoption |
+|---|---|
+| ![Insights](docs/screenshots/insights.png) | ![Report Adoption](docs/screenshots/adoption.png) |
+
+| Refresh History | Settings |
+|---|---|
+| ![Refresh History](docs/screenshots/refresh-history.png) | ![Settings](docs/screenshots/settings.png) |
+
+## Features
+
+- **Insights** — at-a-glance overview: report opens, reports viewed, refresh counts and failures,
+  top reports by opens and by refresh volume, daily activity charts (bar/line), refresh outcome donut.
+- **Report Adoption** — sortable/searchable table of report opens with unique-user counts;
+  double-click any report for a per-user breakdown (who opened it, how often, first/last view).
+- **Refresh History** — per-report refresh summary with success/failure counts, average/min/max
+  durations, and click-to-filter stat cards.
+- **Settings** — enter your report server connection (SQL or Windows auth) right in the UI, with a
+  one-click connection test. Nothing sensitive lives in the client.
+- Light/dark + 9 accent themes, responsive layout, collapsible sidebar.
+- Swap `client/src/assets/logo.svg` for your own logo (shown in the top-right corner).
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Front end | React 18, TypeScript 5, Vite 6 |
+| UI | Bootstrap 5 + react-bootstrap, Bootstrap Icons, hand-rolled SVG charts (no chart library) |
+| Tables | TanStack Table v8 (sorting, pagination) |
+| Routing / HTTP | React Router 6, Axios |
+| Theming | CSS custom properties driven by a small React context (9 themes incl. dark, persisted to localStorage) |
+| Back end | ASP.NET Core 8 (minimal hosting, MVC controllers) |
+| Data access | Raw ADO.NET via `Microsoft.Data.SqlClient` — the only NuGet dependency |
+| Database | Your existing PBIRS `ReportServer` catalog database (read-only) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser\nReact SPA] -->|"/api/* (JSON)"| S[ASP.NET Core 8\nPbirsAudit.Server]
+    S -->|read-only SQL| DB[(ReportServer\ncatalog DB)]
+    S -.->|serves built SPA\nfrom wwwroot| B
+    S <-->|save / load| F[App_Data/connection.json\ngitignored]
+```
+
+- The browser never talks to SQL Server — the .NET backend is the only thing holding the
+  connection string, and the client only ever receives masked settings (`hasPassword: true`,
+  never the password itself).
+- `vite build` outputs straight into `server/wwwroot`, so the published server is a single
+  self-contained site: static SPA + `/api` on one port.
+- In development the two run separately (Vite on :5173 proxying `/api` → Kestrel on :5210).
+
+**Request flow, end to end:** a page like *Report Adoption* calls `/api/pbiserver/adoption?days=90`
+→ `PbiServerController` clamps the day window and delegates to `PbiAuditService` → the service
+builds the connection string from the saved settings (or env var) and runs a parameterized query
+against `ExecutionLog3`/`Catalog` → a small reflection-based mapper (`DbHelper`) turns rows into
+DTOs → JSON back to the React table. If no connection is configured yet, the API returns **503**
+with a hint and the UI shows a "Not configured" badge that links to Settings.
+
+### Project structure
+
+```
+├── client/                      # React SPA (Vite)
+│   └── src/
+│       ├── Components/
+│       │   ├── Layout/          # Header (logo top-right, theme picker), Sidebar
+│       │   ├── PbiServer/       # Insights, ReportAdoption, RefreshHistory pages
+│       │   ├── Settings/        # Connection settings page (test + save)
+│       │   ├── Shared/          # DataTable, Pagination, LoadingSpinner, ServerBadge
+│       │   ├── ThemeContext/    # 9-theme runtime theming
+│       │   └── Toast/           # Toast notifications
+│       ├── services/            # Axios API wrappers (pbiServer, settings, app)
+│       └── utils/formatters.ts  # Date / AD-username / catalog-path helpers
+└── server/                      # ASP.NET Core 8 API + static host
+    ├── Controllers/             # PbiServer (data), Settings (config), App (info)
+    ├── Services/                # PbiAuditService (SQL), ConnectionSettingsService (persistence)
+    ├── Models/                  # DTOs
+    └── Helpers/DbHelper.cs      # Minimal ADO.NET row→POCO mapper
+```
+
+## Data source
+
+The backend runs read-only SQL against **standard PBIRS catalog objects** — no custom views,
+no CLR, nothing to install on your report server:
+
+| Data | Source |
+|---|---|
+| Report opens (Power BI reports) | `dbo.ExecutionLog3` where `RequestType='Interactive'` and `ItemAction='ConceptualSchema'` |
+| Dataset refreshes | `dbo.ExecutionLog3` where `ItemAction='DataRefresh'` |
+| Report names | `dbo.Catalog` (joined by item path) |
+
+> **Retention note:** `ExecutionLog3` only holds as much history as your server's
+> `ExecutionLogDaysKept` setting (default **60 days**). Increase it in SSMS
+> (right-click the server in Report Server mode → Properties → Logging) if you want the 90/180/365-day
+> windows to be fully populated.
+
+## Prerequisites
+
+- .NET 8 SDK
+- Node.js 18+
+- Network access to the SQL Server hosting your PBIRS `ReportServer` database
+- A SQL login (or Windows account) with **db_datareader** on that database
+  (or `SELECT` on `dbo.ExecutionLog3` and `dbo.Catalog`)
+
+## Getting started (development)
+
+Visual Studio users: open `PbirsAuditDashboard.sln` (the server project) and press F5, then run the
+client with `npm run dev`. Or from the command line:
+
+```bash
+# 1. API (http://localhost:5210)
+cd server
+dotnet run
+
+# 2. Client (http://localhost:5173, proxies /api to the server)
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173, go to **Settings**, enter your server details, hit **Test Connection**,
+then **Save**.
+
+## Production build
+
+```bash
+cd client
+npm install
+npm run build        # outputs into server/wwwroot
+
+cd ../server
+dotnet publish -c Release -o ./publish
+```
+
+The published server serves both the API and the built client — run `PbirsAudit.Server` and browse
+to its URL. Host it under IIS, a systemd service, or a container as you prefer.
+
+## Configuration
+
+Two ways to configure the report server connection (the first wins):
+
+1. **Settings page** — saved server-side to `server/App_Data/connection.json` (gitignored).
+2. **Environment/config** — set `ReportServerDatabase__Connection` (env var) or
+   `ReportServerDatabase:Connection` in `appsettings.json` to a full connection string.
+   Useful for containers.
+
+## Security notes
+
+- This app ships with **no authentication** — anyone who can reach it can view usage data and
+  change the connection settings. Put it behind host-level protection (IIS Windows auth, a reverse
+  proxy with SSO, VPN/network rules) before exposing it beyond your own machine.
+- Saved credentials are stored in plaintext JSON in `App_Data/`. Lock down file permissions on the
+  host, and prefer a low-privilege, read-only SQL login created specifically for this dashboard:
+
+```sql
+CREATE LOGIN pbirs_audit_reader WITH PASSWORD = '<strong password>';
+USE ReportServer;
+CREATE USER pbirs_audit_reader FOR LOGIN pbirs_audit_reader;
+GRANT SELECT ON dbo.ExecutionLog3 TO pbirs_audit_reader;
+GRANT SELECT ON dbo.Catalog TO pbirs_audit_reader;
+```
+
+## License
+
+[MIT](LICENSE)

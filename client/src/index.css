@@ -1,0 +1,155 @@
+:root {
+    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+    color-scheme: light;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    --brand-primary: #01579A;
+
+    /* Header / sidebar-logo height — kept equal so their bottom edges align. */
+    --header-height: 64px;
+    --sidebar-width: 220px;
+
+    /* Light theme defaults — overridden at runtime by ThemeContext. */
+    --bg-primary: #f0f2f5;
+    --bg-secondary: #ffffff;
+    --text-primary: #213547;
+    --text-secondary: #666;
+    --text-muted: #99acc2;
+    --card-bg: #ffffff;
+    --card-border: #dee2e6;
+    --input-bg: #ffffff;
+    --input-border: #ced4da;
+    --accent-color: var(--brand-primary);
+    --accent-hover: #0057B7;
+    --nav-bg: var(--brand-primary);
+    --nav-text: #ffffff;
+
+    /* Semantic status colors (charts, stat icons, status badges). Light defaults; dark overrides below. */
+    --success: #2e7d32;
+    --danger: #c62828;
+    --warning: #c65100;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    min-width: 320px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+body {
+    flex: 1;
+    color: var(--text-primary);
+    background-color: var(--bg-primary);
+}
+
+a {
+    font-weight: 500;
+    color: var(--accent-color);
+    text-decoration: inherit;
+}
+
+a:hover {
+    color: var(--accent-hover);
+}
+
+input, select, textarea {
+    color-scheme: light;
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+}
+
+input::placeholder, textarea::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    /* Brighter status colors so they read on dark surfaces. */
+    --success: #66bb6a;
+    --danger: #ef5350;
+    --warning: #ffa726;
+}
+
+.app-navbar {
+    background-color: var(--nav-bg) !important;
+    min-height: var(--header-height);
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Bootstrap modal close button is a black SVG that disappears on dark bg. */
+[data-theme="dark"] .modal-header .btn-close { filter: invert(1) brightness(2); }
+[data-theme="dark"] .modal-content { background-color: var(--bg-secondary); color: var(--text-primary); }
+
+/* ── Modal header chrome (accent header w/ icon title) ── */
+.modal-header-blue { background: var(--nav-bg) !important; color: #fff !important; }
+.modal-header-blue .modal-title { font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+.modal-header-blue .btn-close { filter: invert(1) brightness(2); }
+
+/* ── Loading spinner ── */
+.loading-spinner-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    gap: 16px;
+    min-height: 200px;
+}
+.loading-spinner-container .spinner-border {
+    width: 44px;
+    height: 44px;
+    color: var(--accent-color);
+    border-width: 4px;
+}
+.loading-message { font-size: 0.82rem; color: var(--text-secondary); animation: messageFade 2.5s ease-in-out infinite; min-height: 1.2em; text-align: center; }
+@keyframes messageFade { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+/* ── Buttons ── */
+.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-cancel, .btn-test {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s;
+    white-space: nowrap;
+}
+.btn-primary { background: var(--accent-color); color: #fff; border-color: var(--accent-color); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary { background: var(--bg-secondary); color: var(--text-secondary); border-color: var(--input-border); }
+.btn-secondary:hover:not(:disabled) { background: var(--bg-primary); }
+.btn-danger { background: #C62828; color: #fff; border-color: #C62828; }
+.btn-danger:hover:not(:disabled) { background: #B71C1C; border-color: #B71C1C; }
+.btn-ghost { background: transparent; color: var(--text-secondary); border: none; }
+.btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--card-bg) 85%, var(--text-secondary) 12%); }
+.btn-cancel { background: transparent; color: #C62828; border-color: #C62828; }
+.btn-cancel:hover:not(:disabled) { background: #C62828; color: #fff; }
+/* Test/preview action: matches the day-window selector yellow (both themes) */
+.btn-test { background: #fde68a; color: #7c4a03; border-color: #f59e0b; }
+.btn-test:hover:not(:disabled) { background: #f59e0b; color: #fff; }
+.btn-test:focus { outline: 2px solid #f59e0b; outline-offset: 1px; }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-danger:disabled, .btn-cancel:disabled, .btn-test:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sm { padding: 4px 12px; font-size: 0.82rem; }
+a.btn-primary, a.btn-primary:hover, a.btn-danger, a.btn-danger:hover { color: #fff; }
+a.btn-secondary, a.btn-secondary:hover, a.btn-ghost, a.btn-ghost:hover { color: var(--text-secondary); }
+
+/* ── Inline validation / hints ── */
+.field-invalid { border-color: #c62828 !important; background: #fff5f5; }
+.field-error { color: #c62828; font-size: 0.78rem; margin-top: 2px; }
+.field-hint { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; }
+
+.text-muted { color: var(--text-muted) !important; }
