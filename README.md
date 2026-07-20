@@ -138,6 +138,53 @@ npm run dev
 Open http://localhost:5173, go to **Settings**, enter your server details, hit **Test Connection**,
 then **Save**.
 
+## Connecting your report server
+
+Everything is configured from the **Settings** page inside the app — no config files required.
+One thing up front: the app connects to the **SQL Server catalog database behind your report
+server** (usually named `ReportServer`), *not* to the PBIRS web portal URL.
+
+**1. Find the catalog database.** On the machine running Power BI Report Server, open
+**Report Server Configuration Manager → Database** and note the *SQL Server name* and
+*database name* shown there (default: `ReportServer`).
+
+**2. Create a read-only login** (recommended). The dashboard only ever `SELECT`s from two objects,
+so give it exactly that and nothing more:
+
+```sql
+CREATE LOGIN pbirs_audit_reader WITH PASSWORD = '<strong password>';
+USE ReportServer;
+CREATE USER pbirs_audit_reader FOR LOGIN pbirs_audit_reader;
+GRANT SELECT ON dbo.ExecutionLog3 TO pbirs_audit_reader;
+GRANT SELECT ON dbo.Catalog TO pbirs_audit_reader;
+```
+
+Prefer Windows authentication instead? Grant those same rights to the account the dashboard's
+server process runs as — that is the account Windows auth connects with.
+
+**3. Enter the connection in the app.** Open **Settings** and fill in the form:
+
+| Field | What to enter |
+|---|---|
+| SQL Server | Host from step 1 — `MYPBISERVER`, a named instance `MYPBISERVER\SQLEXPRESS`, or host,port `MYPBISERVER,1433` |
+| Database | `ReportServer` (or whatever step 1 showed) |
+| Authentication | *SQL Server* for the login from step 2, or *Windows* to use the app process's account |
+| Trust server certificate | Leave checked unless your SQL Server has a CA-issued TLS certificate (internal servers typically use self-signed) |
+| Username / Password | The SQL login from step 2 (SQL auth only) |
+
+**4. Test Connection, then Save.** The test runs a real probe — it connects and verifies it can
+read `ExecutionLog3` — so a green result means the dashboard will work. After saving, the header
+badge shows the connected host and every page loads live data.
+
+**If something's off:**
+
+- A **"Not configured"** badge in the header means nothing has been saved yet — the API returns
+  503 until a connection exists.
+- **Test fails with a certificate/TLS error** → make sure *Trust server certificate* is checked.
+- **Test succeeds but charts look sparse** → `ExecutionLog3` only retains `ExecutionLogDaysKept`
+  days of history (60 by default — see the retention note above), and "report opens" counts
+  interactive Power BI (.pbix) report views specifically.
+
 ## Production build
 
 ```bash
@@ -167,15 +214,8 @@ Two ways to configure the report server connection (the first wins):
   change the connection settings. Put it behind host-level protection (IIS Windows auth, a reverse
   proxy with SSO, VPN/network rules) before exposing it beyond your own machine.
 - Saved credentials are stored in plaintext JSON in `App_Data/`. Lock down file permissions on the
-  host, and prefer a low-privilege, read-only SQL login created specifically for this dashboard:
-
-```sql
-CREATE LOGIN pbirs_audit_reader WITH PASSWORD = '<strong password>';
-USE ReportServer;
-CREATE USER pbirs_audit_reader FOR LOGIN pbirs_audit_reader;
-GRANT SELECT ON dbo.ExecutionLog3 TO pbirs_audit_reader;
-GRANT SELECT ON dbo.Catalog TO pbirs_audit_reader;
-```
+  host, and prefer the low-privilege, read-only SQL login from
+  [Connecting your report server](#connecting-your-report-server) over anything with broader rights.
 
 ## License
 
