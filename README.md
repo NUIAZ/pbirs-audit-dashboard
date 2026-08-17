@@ -1,6 +1,6 @@
 # PBIRS Audit Dashboard
 
-![CI](https://github.com/mattrogers587-source/pbirs-audit-dashboard/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/NUIAZ/pbirs-audit-dashboard/actions/workflows/ci.yml/badge.svg)
 
 A self-hosted usage & refresh dashboard for **Power BI Report Server (PBIRS)**. Point it at your
 ReportServer catalog database and get instant visibility into report adoption, per-user activity,
